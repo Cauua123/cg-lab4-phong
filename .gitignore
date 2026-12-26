@@ -1,0 +1,8 @@
+/Lab4.exe
+/cube.hlsl
+*.obj
+*.log
+/build/
+*.spv
+/.vs/
+*.user

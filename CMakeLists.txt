@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.16)
+project(Lab4 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+enable_testing()
+add_executable(SceneTest tests.cpp)
+add_test(NAME scene COMMAND SceneTest)
+
+if(WIN32)
+    add_executable(Lab4 WIN32 dx/main.cpp dx/Window.h Scene.h)
+    target_compile_definitions(Lab4 PRIVATE UNICODE _UNICODE)
+    target_link_libraries(Lab4 PRIVATE user32 dxgi d3d12 d3dcompiler)
+    add_custom_command(TARGET Lab4 POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_CURRENT_SOURCE_DIR}/dx/cube.hlsl $<TARGET_FILE_DIR:Lab4>)
+else()
+    find_package(Vulkan REQUIRED)
+    find_package(SDL2 REQUIRED)
+    find_program(GLSLC glslc)
+    if(NOT GLSLC)
+        message(FATAL_ERROR "Install glslc")
+    endif()
+    foreach(stage vert frag)
+        add_custom_command(OUTPUT cube.${stage}.spv
+            COMMAND ${GLSLC} ${CMAKE_CURRENT_SOURCE_DIR}/vk/cube.${stage} -o cube.${stage}.spv
+            DEPENDS vk/cube.${stage} VERBATIM)
+    endforeach()
+    add_executable(Lab4 vk/main.cpp vk/Renderer.cpp vk/Pipeline.cpp vk/Frame.cpp
+        cube.vert.spv cube.frag.spv)
+    target_link_libraries(Lab4 PRIVATE Vulkan::Vulkan SDL2::SDL2)
+endif()
